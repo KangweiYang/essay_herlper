@@ -1,0 +1,26 @@
+{
+  "version_id": "M_v2",
+  "variant_name": "M_v2",
+  "arch": "lstm_improved",
+  "input_mode": "obs_mask_init",
+  "hidden_size": 96,
+  "num_layers": 3,
+  "bidirectional": false,
+  "dropout": 0.2,
+  "loss_name": "mse",
+  "norm": {
+    "type": "zscore",
+    "mean": -6.740424156188965,
+    "std": 7.913475036621094
+  },
+  "train_ratios": [
+    0.2,
+    0.3,
+    0.4
+  ],
+  "seed": 42,
+  "device": "cpu",
+  "subcarrier_sample_train": 64,
+  "best_epoch": 6,
+  "best_val_rmse_03": 2.3674093437194825
+}

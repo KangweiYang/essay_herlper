@@ -1,0 +1,26 @@
+{
+  "version_id": "M_v1",
+  "variant_name": "M_v1",
+  "arch": "lstm_current",
+  "input_mode": "obs_only",
+  "hidden_size": 64,
+  "num_layers": 2,
+  "bidirectional": false,
+  "dropout": 0.1,
+  "loss_name": "mse",
+  "norm": {
+    "type": "zscore",
+    "mean": -6.740424156188965,
+    "std": 7.913475036621094
+  },
+  "train_ratios": [
+    0.2,
+    0.3,
+    0.4
+  ],
+  "seed": 42,
+  "device": "cpu",
+  "subcarrier_sample_train": 64,
+  "best_epoch": 5,
+  "best_val_rmse_03": 3.420226593017578
+}

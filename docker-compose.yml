@@ -1,0 +1,15 @@
+services:
+  paper-assistant:
+    image: markusliu/paper-assistant
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8283:3000"
+    environment:
+      - NODE_ENV=production
+    env_file:
+      - .env
+    volumes:
+      - ./uploads:/app/uploads
+    restart: unless-stopped

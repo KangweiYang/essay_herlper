@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ECE Intelligent Paper Assistant | PRO</title>
+  
+  <!-- Fonts: System defaults -->
+  <style>
+    :root { --font-heading: system-ui, -apple-system, sans-serif; --font-mono: monospace; }
+  </style>
+  
+  <!-- Local Libs (G6 removed, now using static PNG/SVG mindmap) -->
+  <script src="libs/vue.global.js"></script>
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" v-cloak :class="['theme-dark', language]">
+    
+    <!-- Background Effects -->
+    <div class="bg-grid"></div>
+    <div class="bg-glow"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="logo-area">
+        <span class="logo-icon">💠</span>
+        <span>ANTIGRAVITY</span>
+      </div>
+      
+      <nav class="nav-menu">
+  <button v-for="tab in tabs"
+          :key="tab.id"
+          :class="{ active: activeTab === tab.id }"
+          @click="activeTab = tab.id"
+          :disabled="!hasAnalysisData && tab.id !== 'upload' && tab.id !== 'recovery'">
+    <span class="tab-icon">{{ tab.emoji }}</span>
+    <span>{{ t(tab.labelKey) }}</span>
+  </button>
+</nav>
+
+
+      <div class="status-indicator">
+        <div class="status-dot" :class="{ ping: isAnalyzing }"></div>
+        <span>{{ statusText }}</span>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      
+      <!-- Top Bar -->
+      <header class="top-bar">
+        <h1 class="page-title">{{ t(currentTabLabelKey) }}</h1>
+        
+        <div class="controls">
+          <div class="lang-switch">
+            <button :class="{ active: language === 'English' }" @click="setLanguage('English')">EN</button>
+            <span class="divider">/</span>
+            <button :class="{ active: language === 'Chinese' }" @click="setLanguage('Chinese')">中</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Content Area -->
+      <div class="content-viewport">
+        
+        <!-- Upload View -->
+        <transition name="fade" mode="out-in">
+          <div v-if="activeTab === 'upload'" class="view-upload" key="upload">
+            <div class="upload-card">
+              <div class="upload-icon">
+                📂
+              </div>
+              <h2>{{ t('uploadTitle') }}</h2>
+              <p>{{ t('uploadDesc') }}</p>
+              
+              <div class="upload-zone" 
+                   @dragover.prevent="isDragging = true" 
+                   @dragleave.prevent="isDragging = false"
+                   @drop.prevent="handleDrop"
+                   :class="{ dragging: isDragging }">
+                <input type="file" id="pdfInput" accept="application/pdf" @change="handleFileSelect">
+                <!-- <label for="pdfInput" class="btn-primary"> -->
+                <!-- Warning: Avoid label triggering double events with scripted interaction -->
+                <button class="btn-primary" @click="triggerFileInput">{{ t('selectFile') }}</button>
+              </div>
+              
+              <div v-if="selectedFile" class="file-preview">
+                <div class="file-info">
+                  <span>📄</span>
+                  <span>{{ selectedFile.name }}</span>
+                </div>
+                <button class="btn-action" @click="startAnalysis" :disabled="isAnalyzing">
+                  <span v-if="isAnalyzing" class="spinner">⏳</span>
+                  {{ isAnalyzing ? t('analyzing') : t('startAnalysis') }}
+                </button>
+              </div>
+
+              <!-- Analysis Steps Log -->
+              <div v-if="isAnalyzing || loadLogs.length > 0" class="terminal-log">
+                <div v-for="(log, i) in loadLogs" :key="i" class="log-line">
+                  <span class="timestamp">[{{ log.time }}]</span>
+                  <span class="message">{{ log.msg }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Overview View -->
+          <div v-else-if="activeTab === 'overview'" class="view-dashboard" key="overview">
+            <div class="meta-header">
+              <div class="paper-title-card">
+                <span class="label">PAPER TITLE</span>
+                <h2>{{ analysisResult?.paper?.PaperMeta?.title || 'Unknown Title' }}</h2>
+                <div class="authors">
+                  <span>👥</span>
+                  {{ analysisResult?.paper?.PaperMeta?.authors?.join(', ') }}
+                </div>
+              </div>
+              <div class="meta-stats">
+                <div class="stat-box">
+                  <span class="label">PUBLICATION</span>
+                  <span class="value">{{ analysisResult?.paper?.PaperMeta?.source || 'N/A' }}</span>
+                </div>
+                <div class="stat-box">
+                  <span class="label">YEAR</span>
+                  <span class="value">{{ analysisResult?.paper?.PaperMeta?.year || 'N/A' }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="abstract-section">
+              <h3><span>📝</span> {{ t('abstract') }}</h3>
+              <p>{{ analysisResult?.paper?.Abstract }}</p>
+            </div>
+
+            <!-- Domain Package Header -->
+            <div class="domain-package-header">
+              <div class="dp-title">
+                <span>📦</span>
+                <h3>Domain Package</h3>
+                <span class="dp-version">v1.0</span>
+              </div>
+              <div class="dp-score">
+                <span class="score-label">Completeness</span>
+                <div class="progress-bar">
+                  <div class="progress-fill" :style="{ width: (getDomain('completenessScore') || 0) + '%' }"></div>
+                </div>
+                <span class="score-value">{{ getDomain('completenessScore') || 0 }}%</span>
+              </div>
+              <button class="export-btn" @click="exportDomainPackage">
+                <span>💾</span> Export JSON
+              </button>
+            </div>
+
+            <div class="domain-grid">
+              <!-- System Model -->
+              <div class="domain-card">
+                <div class="card-header">
+                  <span>🕸️</span>
+                  <h4>System Model</h4>
+                </div>
+                <div class="card-body">
+                  <div class="kv-row">
+                    <span class="k">MIMO Config</span>
+                    <span class="v">{{ getDomain('SystemModel')?.mimoConfig }}</span>
+                  </div>
+                  <div class="kv-row">
+                    <span class="k">Waveform</span>
+                    <span class="v">{{ getDomain('SystemModel')?.waveform }}</span>
+                  </div>
+                  <div class="kv-row">
+                    <span class="k">Beamforming</span>
+                    <span class="v">{{ getDomain('SystemModel')?.beamforming }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Channel Model -->
+              <div class="domain-card">
+                <div class="card-header">
+                  <span>🌊</span>
+                  <h4>Channel Model</h4>
+                </div>
+                <div class="card-body">
+                  <div class="kv-row">
+                    <span class="k">Type</span>
+                    <span class="v">{{ getDomain('ChannelModel')?.type }}</span>
+                  </div>
+                  <div class="kv-row">
+                    <span class="k">Fading</span>
+                    <span class="v">{{ getDomain('ChannelModel')?.fadingType }}</span>
+                  </div>
+                </div>
+              </div>
+
+               <!-- Sim Params -->
+               <div class="domain-card">
+                <div class="card-header">
+                  <span>⚙️</span>
+                  <h4>Sim Params</h4>
+                </div>
+                <div class="card-body">
+                  <div class="kv-row">
+                    <span class="k">Frequency</span>
+                    <span class="v">
+                      {{ getDomain('SimulationParams')?.carrierFrequency?.value }} 
+                      {{ getDomain('SimulationParams')?.carrierFrequency?.unit }}
+                    </span>
+                  </div>
+                   <div class="kv-row">
+                    <span class="k">Bandwidth</span>
+                    <span class="v">
+                      {{ getDomain('SimulationParams')?.bandwidth?.value }} 
+                      {{ getDomain('SimulationParams')?.bandwidth?.unit }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mind Map View -->
+          <div v-else-if="activeTab === 'mindmap'" class="view-mindmap" key="mindmap">
+             <div id="mindmap-container">
+                <!-- Mind Map will be rendered here -->
+            </div>
+          </div>
+
+          <!-- Review View -->
+          <div v-else-if="activeTab === 'review'" class="view-review" key="review">
+            <div class="review-summary" :class="getRecommendationClass(analysisResult?.review?.summary?.recommendation)">
+              <div class="recommendation-badge">
+                {{ analysisResult?.review?.summary?.recommendation }}
+              </div>
+              <div class="summary-stats">
+                <span class="positives"><span>✅</span> {{ analysisResult?.review?.summary?.positivePoints }} Positive</span>
+                <span class="minors"><span>⚠️</span> {{ analysisResult?.review?.summary?.minorIssues }} Minor</span>
+                <span class="majors"><span>❌</span> {{ analysisResult?.review?.summary?.majorIssues }} Major</span>
+              </div>
+            </div>
+
+            <div class="reviews-container">
+              <!-- Methodology -->
+              <div class="review-panel">
+                <h3>Methodology</h3>
+                <div v-for="(op, i) in analysisResult?.review?.reviews?.methodology?.opinions" :key="'m'+i" class="opinion-item" :class="op.severity">
+                  <div class="op-header">
+                    <span class="dim-badge">{{ op.dimension }}</span>
+                    <span class="sev-badge">{{ op.severity }}</span>
+                  </div>
+                  <p class="op-text">{{ op.opinion }}</p>
+                  <div class="evidence-box" v-if="op.evidence">
+                    <span>❞</span>
+                    <span>"{{ op.evidence.quote }}"</span>
+                    <span class="loc">(p.{{ op.evidence.page }})</span>
+                  </div>
+                  <div class="suggestion-box" v-if="op.suggestion">
+                    <span>💡 Suggestion:</span>
+                    <span>{{ op.suggestion }}</span>
+                  </div>
+                </div>
+              </div>
+               <!-- Reproducibility -->
+               <div class="review-panel">
+                <h3>Reproducibility</h3>
+                <div v-for="(op, i) in analysisResult?.review?.reviews?.reproducibility?.opinions" :key="'r'+i" class="opinion-item" :class="op.severity">
+                  <div class="op-header">
+                    <span class="dim-badge">{{ op.dimension }}</span>
+                    <span class="sev-badge">{{ op.severity }}</span>
+                  </div>
+                  <p class="op-text">{{ op.opinion }}</p>
+                  <div class="evidence-box" v-if="op.evidence">
+                    <span>❞</span>
+                    <span>"{{ op.evidence.quote }}"</span>
+                    <span class="loc">(p.{{ op.evidence.page }})</span>
+                  </div>
+                  <div class="suggestion-box" v-if="op.suggestion">
+                    <span>💡 Suggestion:</span>
+                    <span>{{ op.suggestion }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        <div v-else-if="activeTab === 'recovery'" class="view-overview" key="recovery">
+  <div class="overview-card">
+    <h2>Channel Matrix Recovery</h2>
+
+
+
+    <input id="npyInput" type="file" multiple accept=".npy,application/octet-stream" @change="handleRecoveryFile" style="display:none;">
+    <input id="npyFolderInput" type="file" webkitdirectory directory @change="handleRecoveryFolder" style="display:none;">
+
+    <div
+      style="margin:12px 0; padding:16px; border:1px dashed #4a5a8a; border-radius:10px; cursor:pointer;"
+      :style="{ background: isRecoveryDragging ? 'rgba(0,255,255,0.08)' : 'transparent' }"
+      @click="triggerRecoveryFileInput"
+      @dragover.prevent="isRecoveryDragging = true"
+      @dragleave.prevent="isRecoveryDragging = false"
+      @drop.prevent="handleRecoveryDrop"
+    >
+      <div style="font-weight:600;">Click to select .npy file(s), or drag & drop here</div>
+      <div style="font-size:12px; opacity:0.85; margin-top:6px;">
+        {{ recoveryFiles.length ? (recoveryFiles.length + ' file(s) selected') : 'No file selected' }}
+      </div>
+    </div>
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
+      <button class="btn-primary" @click="triggerRecoveryFolderInput">Select Folder</button>
+
+<label>Mode:</label>
+<select v-model="recoveryMode">
+  <option value="sample">Sample</option>
+  <option value="scenario">Scenario</option>
+</select>
+
+      <label>Sampling:</label>
+      <select v-model="recoveryRatio">
+        <option value="0.2">20%</option>
+        <option value="0.3">30%</option>
+        <option value="0.4">40%</option>
+      </select>
+
+      <label>Method:</label>
+      <select v-model="recoveryMethod">
+        <option value="baseline">Baseline</option>
+        <option value="model">Model</option>
+      </select>
+
+      <button class="btn-action" @click="runRecovery" :disabled="isRecovering || !recoveryFiles.length">
+        {{ isRecovering ? 'Running...' : 'Run Recovery' }}
+      </button>
+    </div>
+
+<div v-if="showRecoveryResult && recoveryResult" style="margin-top:12px;">
+  <h3>Recovery Result</h3>
+<p v-if="recoveryNotice" style="color:#ffcc66; margin:6px 0 10px 0;"><b>Note:</b> {{ recoveryNotice }}</p>
+
+  <p><b>Mode:</b> {{ recoveryResult.mode }}</p>
+  <p><b>Method:</b> {{ recoveryResult.method }}</p>
+  <p><b>Sampling Ratio:</b> {{ recoveryResult.sampling_ratio }}</p>
+
+  <div v-if="recoveryMode === 'scenario'" style="margin:10px 0; padding:12px; border:1px solid #2b3558; border-radius:10px;">
+    <p><b>Total Files:</b> {{ recoveryResult.n_total }}</p>
+    <p><b>Observed Files:</b> {{ recoveryResult.n_observed }}</p>
+    <p><b>Recovered Files:</b> {{ recoveryResult.n_recovered }}</p>
+    <p><b>RMSE Mean:</b> {{ Number(recoveryResult.rmse_mean).toFixed(4) }}</p>
+    <p><b>RMSE Std:</b> {{ Number(recoveryResult.rmse_std).toFixed(4) }}</p>
+    <p><b>Inference Time Mean:</b> {{ (Number(recoveryResult.infer_time_mean_sec) * 1000).toFixed(2) }} ms</p>
+  </div>
+
+  <div v-else style="margin:10px 0; padding:12px; border:1px solid #2b3558; border-radius:10px;">
+    <p><b>RMSE:</b> {{ Number(recoveryResult.rmse_mean).toFixed(4) }}</p>
+    <p><b>Inference Time:</b> {{ (Number(recoveryResult.infer_time_mean_sec) * 1000).toFixed(2) }} ms</p>
+  </div>
+
+<div v-if="recoveryMode === 'sample' && recoveryResult.images" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+    <img v-if="recoveryResult.images.observed" :src="recoveryResult.images.observed" style="width:32%; min-width:260px; border:1px solid #444;">
+    <img v-if="recoveryResult.images.recovered" :src="recoveryResult.images.recovered" style="width:32%; min-width:260px; border:1px solid #444;">
+    <img v-if="recoveryResult.images.diff" :src="recoveryResult.images.diff" style="width:32%; min-width:260px; border:1px solid #444;">
+  </div>
+<div v-if="recoveryMode === 'sample' && recoveryJobs.length > 1" style="margin-top:14px;">
+  <h4 style="margin:0 0 8px 0;">Batch Results (All Uploaded Files)</h4>
+  <table style="width:100%; border-collapse:collapse; font-size:13px;">
+    <thead>
+      <tr>
+        <th style="text-align:left; border-bottom:1px solid #334; padding:6px;">File</th>
+        <th style="text-align:left; border-bottom:1px solid #334; padding:6px;">Status</th>
+        <th style="text-align:left; border-bottom:1px solid #334; padding:6px;">RMSE</th>
+        <th style="text-align:left; border-bottom:1px solid #334; padding:6px;">Time (ms)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr v-for="(job, idx) in recoveryJobs" :key="idx">
+        <td style="padding:6px; border-bottom:1px solid #223;">{{ job.name }}</td>
+        <td style="padding:6px; border-bottom:1px solid #223;">
+          <span v-if="job.error" style="color:#ff6b6b;">Failed</span>
+          <span v-else style="color:#8cff8c;">OK</span>
+        </td>
+        <td style="padding:6px; border-bottom:1px solid #223;">
+          {{ job.error ? '-' : Number(job.rmse_mean).toFixed(4) }}
+        </td>
+        <td style="padding:6px; border-bottom:1px solid #223;">
+          {{ job.error ? '-' : (Number(job.infer_time_mean_sec) * 1000).toFixed(2) }}
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+</div>
+
+
+</div>
+
+
+        </transition>
+      </div>
+
+    </main>
+
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

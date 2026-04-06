@@ -1,0 +1,27 @@
+{
+  "data_path": "ece_pack_baseline_unzipped/V1/02_data/X_db.npy",
+  "checkpoint": "outputs/dsr_lstm/weights/dsr_lstm_light.pt",
+  "selected_blend": 1.0,
+  "ratios": [
+    0.2,
+    0.3,
+    0.4
+  ],
+  "sample_count": 126,
+  "shape": [
+    126,
+    500,
+    250
+  ],
+  "better_ratio_count": 3,
+  "rmse_model": [
+    2.4660447958915954,
+    2.258899037800138,
+    2.0954164294969466
+  ],
+  "rmse_baseline": [
+    4.947011728135366,
+    4.620624228129311,
+    4.275334064922635
+  ]
+}

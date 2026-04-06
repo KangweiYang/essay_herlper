@@ -1,0 +1,14 @@
+{
+  "mode": "scenario_main",
+  "sampling_ratio": 0.3,
+  "n_total": 25,
+  "n_observed": 8,
+  "n_recovered": 17,
+  "rmse_mean": 1.4299287936266731,
+  "rmse_std": 0.13192297996672334,
+  "infer_time_mean_sec": 0.6246111617652145,
+  "infer_time_std_sec": 0.031026133080176543,
+  "method": "model",
+  "version_id": "M_v3",
+  "scenario": "scenario_main_test"
+}

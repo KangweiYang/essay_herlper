@@ -515,9 +515,12 @@ router.post('/recovery/run', recoveryUpload.single('file'), async (req, res) => 
 });
 
 router.get('/health', (req, res) => {
-  res.json({ 
-    status: 'ok', 
+  const geminiConfigured = Boolean(process.env.GEMINI_API_KEY);
+  res.json({
+    status: 'ok',
     service: 'ECE Paper Assistant',
+    geminiConfigured,
+    paperAnalysis: geminiConfigured ? 'available' : 'unavailable (GEMINI_API_KEY not set)',
     timestamp: new Date().toISOString()
   });
 });

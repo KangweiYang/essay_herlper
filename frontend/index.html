@@ -90,7 +90,9 @@
               <div v-if="selectedFile" class="file-preview">
                 <div class="file-info">
                   <span>📄</span>
-                  <span>{{ selectedFile.name }}</span>
+                  <span class="file-name">{{ selectedFile.name }}</span>
+                  <span class="file-size">{{ formatFileSize(selectedFile.size) }}</span>
+                  <button class="btn-clear" @click="clearSelectedFile" :disabled="isAnalyzing" title="Remove file">✕</button>
                 </div>
                 <button class="btn-action" @click="startAnalysis" :disabled="isAnalyzing">
                   <span v-if="isAnalyzing" class="spinner">⏳</span>

@@ -93,6 +93,18 @@ createApp({
 
 
     const hasAnalysisData = computed(() => !!analysisResult.value);
+
+    const formatFileSize = (bytes) => {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    };
+
+    const clearSelectedFile = () => {
+      selectedFile.value = null;
+      const input = document.getElementById('pdfInput');
+      if (input) input.value = '';
+    };
     
     const currentTabLabelKey = computed(() => {
       const tab = tabs.find(t => t.id === activeTab.value);
@@ -486,6 +498,8 @@ if (recoveryMethod.value === 'model') {
       resetCamera,
       exportDomainPackage,
       isDragging,
+      formatFileSize,
+      clearSelectedFile,
       recoveryFile,
       recoveryRatio,
       recoveryMethod,

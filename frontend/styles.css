@@ -577,3 +577,31 @@ input[type="file"] { display: none; }
   opacity: 0;
   transform: translateX(-50%) translateY(-16px);
 }
+
+/* File preview extras */
+.file-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-size {
+  font-size: 11px;
+  opacity: 0.6;
+  flex-shrink: 0;
+  margin-left: 6px;
+}
+.btn-clear {
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.2);
+  color: var(--text-muted);
+  border-radius: 4px;
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+  cursor: pointer;
+  flex-shrink: 0;
+  line-height: 1;
+  transition: background 0.15s, color 0.15s;
+}
+.btn-clear:hover:not(:disabled) {
+  background: rgba(255, 0, 85, 0.2);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.btn-clear:disabled { opacity: 0.3; cursor: default; }

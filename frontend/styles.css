@@ -268,8 +268,15 @@ input[type="file"] { display: none; }
   padding: 15px;
   border-radius: 12px;
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.file-info {
+  display: flex;
   align-items: center;
+  gap: 8px;
+  min-width: 0; /* allow text-overflow to work inside flex */
 }
 
 .btn-action {

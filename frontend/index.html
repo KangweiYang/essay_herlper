@@ -402,6 +402,18 @@
 
     </main>
 
+    <!-- Toast notification -->
+    <transition name="toast-slide">
+      <div v-if="toast" class="toast" :class="'toast-' + toast.type" role="alert">
+        <div class="toast-icon">{{ toast.type === 'warning' ? '⚠️' : '❌' }}</div>
+        <div class="toast-body">
+          <div class="toast-title">{{ toast.title }}</div>
+          <div class="toast-msg">{{ toast.msg }}</div>
+        </div>
+        <button class="toast-close" @click="dismissToast">✕</button>
+      </div>
+    </transition>
+
   </div>
   <script src="app.js"></script>
 </body>

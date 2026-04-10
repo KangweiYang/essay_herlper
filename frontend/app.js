@@ -47,6 +47,19 @@ createApp({
   const loadLogs = ref([]);
   const isDragging = ref(false);
 
+  // ===== Toast notification state =====
+  const toast = ref(null); // { type: 'warning'|'error', title, msg }
+  let toastTimer = null;
+  const showToast = (type, title, msg, durationMs = 10000) => {
+    clearTimeout(toastTimer);
+    toast.value = { type, title, msg };
+    toastTimer = setTimeout(() => { toast.value = null; }, durationMs);
+  };
+  const dismissToast = () => {
+    clearTimeout(toastTimer);
+    toast.value = null;
+  };
+
   // ===== Recovery page state =====
   const isRecoveryDragging = ref(false);
   const recoveryMode = ref('sample'); // sample / scenario
@@ -189,38 +202,14 @@ const handleRecoveryDrop = (event) => {
 
         // Handle Domain Check Warning (not a wireless paper)
         if (result.warning && !result.success) {
-          addLog(`⚠️ DOMAIN CHECK FAILED`);
+          addLog('DOMAIN CHECK FAILED');
           addLog(`Reason: ${result.reason || 'Not a Wireless Communications paper'}`);
           addLog(`File: ${result.filename}`);
           addLog('---');
           addLog('This system only supports Wireless Communications papers.');
           addLog('Please upload a relevant paper (e.g., MIMO, OFDM, 5G, etc.).');
           isAnalyzing.value = false;
-          // Show non-blocking notification instead of alert
-          const warningEl = document.createElement('div');
-          warningEl.id = 'domain-warning';
-          warningEl.innerHTML = `
-            <div style="position:fixed; top:20px; left:50%; transform:translateX(-50%); 
-                        background: linear-gradient(135deg, #ff6b35, #f7b801); 
-                        color:#1a1a2e; padding:20px 30px; border-radius:12px; 
-                        box-shadow: 0 8px 32px rgba(255,107,53,0.4); z-index:9999;
-                        font-family: 'Inter', sans-serif; max-width:500px; text-align:center;">
-              <div style="font-size:32px; margin-bottom:10px;">⚠️</div>
-              <div style="font-weight:700; font-size:16px; margin-bottom:8px;">Domain Mismatch</div>
-              <div style="font-size:14px; opacity:0.9; line-height:1.5;">${result.reason || 'This paper is not related to Wireless Communications.'}</div>
-              <button onclick="this.parentElement.parentElement.remove()" 
-                      style="margin-top:15px; background:#1a1a2e; color:#fff; border:none; 
-                             padding:8px 20px; border-radius:6px; cursor:pointer; font-weight:600;">
-                Got it
-              </button>
-            </div>
-          `;
-          document.body.appendChild(warningEl);
-          // Auto-remove after 10 seconds
-          setTimeout(() => {
-            const el = document.getElementById('domain-warning');
-            if (el) el.remove();
-          }, 10000);
+          showToast('warning', 'Domain Mismatch', result.reason || 'This paper is not related to Wireless Communications.');
           return; // Stop analysis
         }
 
@@ -251,13 +240,13 @@ const handleRecoveryDrop = (event) => {
         console.error(error);
         addLog(`ERROR: ${error.message}`);
         isAnalyzing.value = false;
-        alert(`Analysis Failed: ${error.message}`);
+        showToast('error', 'Analysis Failed', error.message);
       }
     };
 
 const runRecovery = async () => {
   if (!recoveryFiles.value.length) {
-    alert('Please select/drop .npy files first');
+    showToast('error', 'No files selected', 'Please select or drop .npy files first.');
     return;
   }
 
@@ -331,7 +320,7 @@ if (recoveryMethod.value === 'model') {
     }
 } catch (e) {
   recoveryNotice.value = `Recovery failed: ${e.message}`;
-  alert(`Recovery failed: ${e.message}`);
+  showToast('error', 'Recovery Failed', e.message);
 } finally {
     isRecovering.value = false;
   }
@@ -515,6 +504,8 @@ if (recoveryMethod.value === 'model') {
       recoveryFiles,
       recoveryJobs,
       showRecoveryResult,
+      toast,
+      dismissToast,
     };
   }
 }).mount('#app');

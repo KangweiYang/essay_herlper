@@ -205,15 +205,15 @@ class PdfParser {
       this.extractDomainElements(pdfPath, language)
     ]);
 
-    return {
+    // 3. Build result, save to cache, then return
+    const result = {
       ...structure,
       DomainElements: domainElements,
       analyzedAt: new Date().toISOString()
     };
-    
-    // 3. Save Cache
+
     this.saveCache(pdfPath, language, result);
-    
+
     return result;
   }
 

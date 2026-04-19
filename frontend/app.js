@@ -139,7 +139,7 @@ const triggerRecoveryFolderInput = () => {
       if (file && file.type === 'application/pdf') {
         selectedFile.value = file;
       } else {
-        alert('Please upload a PDF file');
+        showToast('warning', 'Invalid file type', 'Please upload a PDF file (.pdf).');
       }
     };
 
@@ -156,7 +156,7 @@ const handleRecoveryFiles = (fileList) => {
   const arr = Array.from(fileList || []);
   const npys = arr.filter(f => f.name.toLowerCase().endsWith('.npy'));
   if (!npys.length) {
-    alert('No .npy files found');
+    showToast('warning', 'No .npy files found', 'Please select a folder or files containing .npy matrix data.');
     return;
   }
   recoveryFiles.value = npys;
@@ -354,7 +354,7 @@ if (recoveryMethod.value === 'model') {
     const exportDomainPackage = () => {
       const domainElements = analysisResult.value?.paper?.DomainElements;
       if (!domainElements) {
-        alert('No domain package to export. Please run an analysis first.');
+        showToast('warning', 'Nothing to export', 'No domain package found. Please run an analysis first.');
         return;
       }
       
